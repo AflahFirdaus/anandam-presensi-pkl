@@ -41,13 +41,13 @@ export default async function AdminPresensiPage({
     masuk_lokasi_valid: r.masuk_lokasi_valid ?? null,
   }));
 
-  const initialStatus = (status === 'SAKIT' || status === 'KANTOR' || status === 'LUAR_KANTOR') ? status : 'ALL';
+  const initialStatus = (status === 'SAKIT' || status === 'KANTOR' || status === 'LUAR_KANTOR' || status === 'MASUK' || status === 'BELUM' || status === 'TEPAT_WAKTU' || status === 'TELAT') ? status : 'ALL';
 
   return (
     <div className="animate-slide-up w-full">
       <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-lg shadow-slate-200/50 sm:p-8">
         <h1 className="mb-6 text-xl font-bold text-slate-800">Presensi per Tanggal</h1>
-        <AdminPresensiList initialDate={tanggal} initialList={list} initialStatusFilter={initialStatus} />
+        <AdminPresensiList key={`${tanggal}-${initialStatus}`} initialDate={tanggal} initialList={list} initialStatusFilter={initialStatus} />
       </div>
       <Version />
     </div>

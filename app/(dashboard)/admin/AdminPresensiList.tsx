@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo } from "react";
 import { ModalDeletePresensi, ModalInfo } from "../components/Modal";
 import { DownloadIcon, TrashIcon, SearchIcon, CalendarIcon, FilterIcon } from "lucide-react";
 
@@ -63,14 +63,15 @@ export default function AdminPresensiList({
 }: {
   initialDate: string;
   initialList: Row[];
-  initialStatusFilter?: 'ALL' | 'SAKIT' | 'KANTOR' | 'LUAR_KANTOR';
+  initialStatusFilter?: 'ALL' | 'SAKIT' | 'KANTOR' | 'LUAR_KANTOR' | 'MASUK' | 'BELUM' | 'TEPAT_WAKTU' | 'TELAT';
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [date, setDate] = useState(initialDate);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
-  const [statusFilter, setStatusFilter] = useState<'ALL' | 'SAKIT' | 'KANTOR' | 'LUAR_KANTOR'>(initialStatusFilter);
+  // initialStatusFilter is only used as the initial state; the component remounts via key when it changes
+  const [statusFilter] = useState<'ALL' | 'SAKIT' | 'KANTOR' | 'LUAR_KANTOR' | 'MASUK' | 'BELUM' | 'TEPAT_WAKTU' | 'TELAT'>(initialStatusFilter);
 
   const [exportMonth, setExportMonth] = useState(() => {
     const d = new Date();
@@ -81,11 +82,6 @@ export default function AdminPresensiList({
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
   const [openPhoto, setOpenPhoto] = useState<string | null>(null);
-
-  // Sync state if prop changes (e.g. navigation)
-  useEffect(() => {
-    setStatusFilter(initialStatusFilter);
-  }, [initialStatusFilter]);
 
   const filteredList = useMemo(
     () => {
@@ -109,6 +105,14 @@ export default function AdminPresensiList({
           filtered = filtered.filter(r => r.status_kehadiran !== 'SAKIT' && r.masuk_lokasi_valid === 1);
         } else if (statusFilter === 'LUAR_KANTOR') {
           filtered = filtered.filter(r => r.status_kehadiran !== 'SAKIT' && r.masuk_lokasi_valid !== 1);
+        } else if (statusFilter === 'MASUK') {
+          filtered = filtered.filter(r => r.jam_masuk !== null);
+        } else if (statusFilter === 'BELUM') {
+          filtered = filtered.filter(r => r.jam_masuk === null);
+        } else if (statusFilter === 'TEPAT_WAKTU') {
+          filtered = filtered.filter(r => r.jam_masuk !== null && r.status_kehadiran !== 'SAKIT' && r.masuk_status !== 'TELAT');
+        } else if (statusFilter === 'TELAT') {
+          filtered = filtered.filter(r => r.masuk_status === 'TELAT' && (r.status_kehadiran === null || r.status_kehadiran !== 'SAKIT'));
         }
       }
 
@@ -118,31 +122,26 @@ export default function AdminPresensiList({
   );
 
   const totalPages = Math.max(1, Math.ceil(filteredList.length / PER_PAGE));
-  const safePage = Math.min(page, totalPages);
-  const paginatedList = filteredList.slice((safePage - 1) * PER_PAGE, safePage * PER_PAGE);
-  const startItem = filteredList.length === 0 ? 0 : (safePage - 1) * PER_PAGE + 1;
-  const endItem = Math.min(safePage * PER_PAGE, filteredList.length);
+  // Clamp page to valid range at render time – no effect needed for cascading fixes
+  const effectivePage = Math.min(page, totalPages);
+  const paginatedList = filteredList.slice((effectivePage - 1) * PER_PAGE, effectivePage * PER_PAGE);
+  const startItem = filteredList.length === 0 ? 0 : (effectivePage - 1) * PER_PAGE + 1;
+  const endItem = Math.min(effectivePage * PER_PAGE, filteredList.length);
 
-  useEffect(() => {
-    if (page > totalPages) setPage(totalPages);
-  }, [page, totalPages]);
-
-  useEffect(() => {
+  // Reset page to 1 when search text changes
+  // Using a simple render-time comparison (no ref access needed) to keep page in sync
+  const [prevSearch, setPrevSearch] = useState(search);
+  if (prevSearch !== search) {
+    setPrevSearch(search);
     setPage(1);
-  }, [search, initialDate, statusFilter]);
+  }
 
   function handleDateChange(e: React.ChangeEvent<HTMLInputElement>) {
     const v = e.target.value;
     setDate(v);
     const params = new URLSearchParams(searchParams.toString());
     params.set("date", v);
-    // Keep status if exists, or remove? Better remove when date changes if we want clean state, 
-    // but user might want to check SAKIT on other dates. Let's keep status if plausible.
-    // Actually current URL logic in Page component reloads pure date. Params are minimal there.
-    // If we want to keep status filter, we should append it.
-    if (statusFilter !== 'ALL') {
-      params.set("status", statusFilter);
-    } else {
+    if (params.get("status")) {
       params.delete("status");
     }
     router.push(`/admin?${params.toString()}`);
@@ -236,8 +235,7 @@ export default function AdminPresensiList({
             <select
               value={statusFilter}
               onChange={(e) => {
-                const val = e.target.value as 'ALL' | 'SAKIT' | 'KANTOR' | 'LUAR_KANTOR';
-                setStatusFilter(val);
+                const val = e.target.value as 'ALL' | 'SAKIT' | 'KANTOR' | 'LUAR_KANTOR' | 'MASUK' | 'BELUM' | 'TEPAT_WAKTU' | 'TELAT';
                 const params = new URLSearchParams(searchParams.toString());
                 if (val !== 'ALL') {
                   params.set("status", val);
@@ -249,8 +247,12 @@ export default function AdminPresensiList({
               className="w-full appearance-none rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-8 text-sm text-slate-800 shadow-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 sm:w-auto"
             >
               <option value="ALL">Semua Status</option>
+              <option value="MASUK">Sudah Presensi Masuk</option>
+              <option value="BELUM">Belum Presensi</option>
               <option value="KANTOR">Hadir di Kantor</option>
               <option value="LUAR_KANTOR">Luar Kantor</option>
+              <option value="TEPAT_WAKTU">Tepat Waktu</option>
+              <option value="TELAT">Terlambat</option>
               <option value="SAKIT">Sakit</option>
             </select>
             <div className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-500">
@@ -313,7 +315,7 @@ export default function AdminPresensiList({
               ? `Menampilkan ${filteredList.length} dari ${initialList.length} presensi.`
               : `Total ${initialList.length} presensi.`}
             {filteredList.length > PER_PAGE &&
-              ` Halaman ${safePage}/${totalPages} (${startItem}-${endItem}).`}
+              ` Halaman ${effectivePage}/${totalPages} (${startItem}-${endItem}).`}
           </p>
           <div className="overflow-x-auto rounded-xl border border-slate-200">
             <table className="w-full text-left text-sm">
@@ -335,7 +337,7 @@ export default function AdminPresensiList({
                 {filteredList.length === 0 ? (
                   <tr>
                     <td colSpan={10} className="px-4 py-6 text-center text-slate-500">
-                      Tidak ada hasil untuk &quot;{search.trim()}&quot;.
+                      Tidak ada hasil untuk &#34;{search.trim()}&#34;.
                     </td>
                   </tr>
                 ) : (
@@ -380,7 +382,7 @@ export default function AdminPresensiList({
                             <img
                               src={`/${r.foto_masuk_path}`}
                               alt="Foto Masuk"
-                              onClick={() => setOpenPhoto(`/${r.foto_masuk_path}`)} // Set gambar ke state openPhoto
+                              onClick={() => setOpenPhoto(`/${r.foto_masuk_path}`)}
                               className="h-10 w-10 cursor-pointer rounded-md object-cover ring-1 ring-slate-200 hover:ring-blue-500"
                             />
                           )}
@@ -389,7 +391,7 @@ export default function AdminPresensiList({
                             <img
                               src={`/${r.foto_keluar_path}`}
                               alt="Foto Keluar"
-                              onClick={() => setOpenPhoto(`/${r.foto_keluar_path}`)} // Set gambar ke state openPhoto
+                              onClick={() => setOpenPhoto(`/${r.foto_keluar_path}`)}
                               className="h-10 w-10 cursor-pointer rounded-md object-cover ring-1 ring-slate-200 hover:ring-blue-500"
                             />
                           )}
@@ -410,7 +412,7 @@ export default function AdminPresensiList({
                   className="absolute right-3 top-1 rounded-md p-1 text-4xl font-bold text-slate-600 hover:text-slate-900"
                   aria-label="Tutup"
                 >
-                  ×
+                  &times;
                 </button>
                 <img
                   src={openPhoto}
@@ -423,13 +425,13 @@ export default function AdminPresensiList({
           {totalPages > 1 && (
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/50 px-4 py-3">
               <span className="text-sm text-slate-600">
-                Halaman {safePage} dari {totalPages}
+                Halaman {effectivePage} dari {totalPages}
               </span>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  disabled={safePage <= 1}
+                  disabled={effectivePage <= 1}
                   className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 disabled:pointer-events-none disabled:opacity-50"
                 >
                   Sebelumnya
@@ -437,7 +439,7 @@ export default function AdminPresensiList({
                 <button
                   type="button"
                   onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  disabled={safePage >= totalPages}
+                  disabled={effectivePage >= totalPages}
                   className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 disabled:pointer-events-none disabled:opacity-50"
                 >
                   Selanjutnya

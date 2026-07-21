@@ -4,6 +4,7 @@ import pool from "@/lib/db";
 import type { CountRow, AdminStatsRow, PresensiTodayRow } from "@/lib/db";
 import Link from "next/link";
 import Version from "./components/Version";
+import { ArrowRightIcon } from "lucide-react";
 
 export default async function HomePage() {
   const session = await getSessionFromRequest();
@@ -45,21 +46,36 @@ export default async function HomePage() {
 
         {/* Summary Presensi Cards*/}
         <div className="mb-8 grid grid-cols-2 gap-4 sm:grid-cols-3">
-          <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-lg shadow-slate-200/50 transition hover:shadow-xl">
-            <p className="text-sm font-medium text-slate-500">Total Anak PKL</p>
-            <p className="mt-1 text-3xl font-bold text-slate-800">{totalPkl}</p>
-            <p className="mt-1 text-xs text-slate-400">User aktif</p>
-          </div>
-          <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-lg shadow-slate-200/50 transition hover:shadow-xl">
-            <p className="text-sm font-medium text-slate-500">Presensi Masuk Hari Ini</p>
-            <p className="mt-1 text-3xl font-bold text-blue-600">{totalMasuk}</p>
-            <p className="mt-1 text-xs text-slate-400">dari {totalPkl} PKL</p>
-          </div>
-          <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-lg shadow-slate-200/50 transition hover:shadow-xl">
-            <p className="text-sm font-medium text-slate-500">Belum Presensi</p>
-            <p className="mt-1 text-3xl font-bold text-amber-600">{belumPresensi}</p>
-            <p className="mt-1 text-xs text-slate-400">dari {totalPkl} PKL</p>
-          </div>
+          <Link href="/admin" className="block">
+            <div className="cursor-pointer rounded-2xl border border-slate-200/80 bg-white p-6 shadow-lg shadow-slate-200/50 transition hover:border-slate-300 hover:bg-slate-50 hover:shadow-xl group">
+              <div className="flex items-center justify-between">
+                <p className="text-sm font-medium text-slate-500 group-hover:text-slate-700">Total Anak PKL</p>
+                <ArrowRightIcon className="h-4 w-4 text-slate-400 opacity-0 transition group-hover:opacity-100" />
+              </div>
+              <p className="mt-1 text-3xl font-bold text-slate-800">{totalPkl}</p>
+              <p className="mt-1 text-xs text-slate-400">User aktif</p>
+            </div>
+          </Link>
+          <Link href="/admin?status=MASUK" className="block">
+            <div className="cursor-pointer rounded-2xl border border-slate-200/80 bg-white p-6 shadow-lg shadow-slate-200/50 transition hover:border-blue-200 hover:bg-blue-50 hover:shadow-xl group">
+              <div className="flex items-center justify-between">
+                <p className="text-sm font-medium text-slate-500 group-hover:text-blue-700">Presensi Masuk Hari Ini</p>
+                <ArrowRightIcon className="h-4 w-4 text-blue-400 opacity-0 transition group-hover:opacity-100" />
+              </div>
+              <p className="mt-1 text-3xl font-bold text-blue-600">{totalMasuk}</p>
+              <p className="mt-1 text-xs text-slate-400">dari {totalPkl} PKL</p>
+            </div>
+          </Link>
+          <Link href="/admin?status=BELUM" className="block">
+            <div className="cursor-pointer rounded-2xl border border-slate-200/80 bg-white p-6 shadow-lg shadow-slate-200/50 transition hover:border-amber-200 hover:bg-amber-50 hover:shadow-xl group">
+              <div className="flex items-center justify-between">
+                <p className="text-sm font-medium text-slate-500 group-hover:text-amber-700">Belum Presensi</p>
+                <ArrowRightIcon className="h-4 w-4 text-amber-400 opacity-0 transition group-hover:opacity-100" />
+              </div>
+              <p className="mt-1 text-3xl font-bold text-amber-600">{belumPresensi}</p>
+              <p className="mt-1 text-xs text-slate-400">dari {totalPkl} PKL</p>
+            </div>
+          </Link>
           <Link href="/admin?status=SAKIT" className="block">
             <div className="cursor-pointer rounded-2xl border border-slate-200/80 bg-white p-6 shadow-lg shadow-slate-200/50 transition hover:border-red-200 hover:bg-red-50 hover:shadow-xl group">
               <div className="flex items-center justify-between">
@@ -95,16 +111,26 @@ export default async function HomePage() {
         </div>
 
         <div className="mb-8 grid grid-cols-2 gap-4 sm:grid-cols-2 lg:grid-cols-2">
-          <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-lg shadow-slate-200/50 transition hover:shadow-xl">
-            <p className="text-sm font-medium text-slate-500">Tepat Waktu</p>
-            <p className="mt-1 text-3xl font-bold text-green-600">{tepatWaktu}</p>
-            <p className="mt-1 text-xs text-slate-400">Masuk Sesuai Jam</p>
-          </div>
-          <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-lg shadow-slate-200/50 transition hover:shadow-xl">
-            <p className="text-sm font-medium text-slate-500">Terlambat</p>
-            <p className="mt-1 text-3xl font-bold text-amber-600">{totalTelat}</p>
-            <p className="mt-1 text-xs text-slate-400">Melebihi Toleransi</p>
-          </div>
+          <Link href="/admin?status=TEPAT_WAKTU" className="block">
+            <div className="cursor-pointer rounded-2xl border border-slate-200/80 bg-white p-6 shadow-lg shadow-slate-200/50 transition hover:border-green-200 hover:bg-green-50 hover:shadow-xl group">
+              <div className="flex items-center justify-between">
+                <p className="text-sm font-medium text-slate-500 group-hover:text-green-700">Tepat Waktu</p>
+                <ArrowRightIcon className="h-4 w-4 text-green-400 opacity-0 transition group-hover:opacity-100" />
+              </div>
+              <p className="mt-1 text-3xl font-bold text-green-600">{tepatWaktu}</p>
+              <p className="mt-1 text-xs text-slate-400">Masuk Sesuai Jam</p>
+            </div>
+          </Link>
+          <Link href="/admin?status=TELAT" className="block">
+            <div className="cursor-pointer rounded-2xl border border-slate-200/80 bg-white p-6 shadow-lg shadow-slate-200/50 transition hover:border-amber-200 hover:bg-amber-50 hover:shadow-xl group">
+              <div className="flex items-center justify-between">
+                <p className="text-sm font-medium text-slate-500 group-hover:text-amber-700">Terlambat</p>
+                <ArrowRightIcon className="h-4 w-4 text-amber-400 opacity-0 transition group-hover:opacity-100" />
+              </div>
+              <p className="mt-1 text-3xl font-bold text-amber-600">{totalTelat}</p>
+              <p className="mt-1 text-xs text-slate-400">Melebihi Toleransi</p>
+            </div>
+          </Link>
         </div>
         <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-lg shadow-slate-200/50">
           <div className="mb-4 flex items-center justify-between">
